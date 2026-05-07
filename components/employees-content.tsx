@@ -4,10 +4,12 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Search, MessageCircle, Eye } from "lucide-react"
+import { Search, MessageCircle, Eye, Edit2, Trash2 } from "lucide-react"
 import { employeeService } from "@/lib/api/services/employee.service"
 import type { Employee } from "@/lib/api/types"
 import { AddEmployeeDialog } from "@/components/dialogs/add-employee-dialog"
+import { EditEmployeeDialog } from "@/components/dialogs/edit-employee-dialog"
+import { DeleteEmployeeDialog } from "@/components/dialogs/delete-employee-dialog"
 
 export function EmployeesContent() {
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -15,6 +17,9 @@ export function EmployeesContent() {
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [showEditDialog, setShowEditDialog] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
 
   useEffect(() => {
     loadEmployees()
@@ -44,6 +49,16 @@ export function EmployeesContent() {
     if (value.length > 2 || value.length === 0) {
       loadEmployees(value || undefined)
     }
+  }
+
+  const handleEdit = (employee: Employee) => {
+    setSelectedEmployee(employee)
+    setShowEditDialog(true)
+  }
+
+  const handleDelete = (employee: Employee) => {
+    setSelectedEmployee(employee)
+    setShowDeleteDialog(true)
   }
 
   const getStatusColor = (status: string) => {
@@ -135,10 +150,30 @@ export function EmployeesContent() {
                         <CardDescription className="text-[#94a3b8]">{employee.role_title}</CardDescription>
                       </div>
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(employee.status)}`}>
-                      {employee.status === "online" && "● "}
-                      {getStatusLabel(employee.status)}
-                    </span>
+                    <div className="flex flex-col items-end gap-2">
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(employee.status)}`}>
+                        {employee.status === "online" && "● "}
+                        {getStatusLabel(employee.status)}
+                        </span>
+                        <div className="flex gap-1">
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-[#94a3b8] hover:text-white hover:bg-[#334155]"
+                                onClick={() => handleEdit(employee)}
+                            >
+                                <Edit2 size={14} />
+                            </Button>
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                                onClick={() => handleDelete(employee)}
+                            >
+                                <Trash2 size={14} />
+                            </Button>
+                        </div>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -183,8 +218,22 @@ export function EmployeesContent() {
         </div>
       )}
 
-      {/* Add Employee Dialog */}
+      {/* Dialogs */}
       <AddEmployeeDialog open={showAddDialog} onOpenChange={setShowAddDialog} onSuccess={loadEmployees} />
+      
+      <EditEmployeeDialog 
+        employee={selectedEmployee} 
+        open={showEditDialog} 
+        onOpenChange={setShowEditDialog} 
+        onSuccess={loadEmployees} 
+      />
+
+      <DeleteEmployeeDialog 
+        employee={selectedEmployee} 
+        open={showDeleteDialog} 
+        onOpenChange={setShowDeleteDialog} 
+        onSuccess={loadEmployees} 
+      />
     </div>
   )
 }

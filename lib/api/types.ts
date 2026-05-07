@@ -58,6 +58,15 @@ export interface CreateEmployeeRequest {
     avatar_color: string
 }
 
+export interface UpdateEmployeeRequest {
+    name?: string
+    email?: string
+    role_title?: string
+    department?: string
+    specializations?: string[]
+    avatar_color?: string
+}
+
 export interface EmployeeForTriage {
     id: string
     name: string
