@@ -24,18 +24,44 @@ interface AddProjectDialogProps {
 export function AddProjectDialog({ open, onOpenChange, onSuccess }: AddProjectDialogProps) {
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
-    const [githubOwner, setGithubOwner] = useState("")
-    const [githubRepo, setGithubRepo] = useState("")
+    const [githubUrl, setGithubUrl] = useState("")
     const [deadline, setDeadline] = useState("")
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+
+    const extractOwnerRepo = (url: string) => {
+        try {
+            const cleanUrl = url.trim().replace(/\/$/, "");
+            const match = cleanUrl.match(/github\.com\/([^/]+)\/([^/]+)/);
+            if (match) {
+                return {
+                    owner: match[1],
+                    repo: match[2].replace(/\.git$/, "")
+                };
+            }
+            // Fallback for owner/repo format
+            const parts = cleanUrl.split("/");
+            if (parts.length === 2 && !cleanUrl.includes("://")) {
+                return { owner: parts[0], repo: parts[1] };
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setError(null)
 
-        if (!name || !githubOwner || !githubRepo || !deadline) {
-            setError("Name, GitHub owner, repository, and deadline are required")
+        if (!name || !githubUrl || !deadline) {
+            setError("Name, GitHub URL, and deadline are required")
+            return
+        }
+
+        const details = extractOwnerRepo(githubUrl);
+        if (!details) {
+            setError("Invalid GitHub URL. Use format: https://github.com/owner/repo")
             return
         }
 
@@ -45,8 +71,8 @@ export function AddProjectDialog({ open, onOpenChange, onSuccess }: AddProjectDi
             const response = await projectService.createProject({
                 name,
                 description: description || undefined,
-                github_owner: githubOwner,
-                github_repo: githubRepo,
+                github_owner: details.owner,
+                github_repo: details.repo,
                 status: "ON TRACK",
                 progress: 0,
                 deadline,
@@ -68,8 +94,7 @@ export function AddProjectDialog({ open, onOpenChange, onSuccess }: AddProjectDi
     const handleClose = () => {
         setName("")
         setDescription("")
-        setGithubOwner("")
-        setGithubRepo("")
+        setGithubUrl("")
         setDeadline("")
         setError(null)
         onOpenChange(false)
@@ -120,34 +145,18 @@ export function AddProjectDialog({ open, onOpenChange, onSuccess }: AddProjectDi
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="owner" className="text-white">
-                                GitHub Owner *
-                            </Label>
-                            <Input
-                                id="owner"
-                                placeholder="e.g., facebook"
-                                value={githubOwner}
-                                onChange={(e) => setGithubOwner(e.target.value)}
-                                className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
-                                disabled={isLoading}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="repo" className="text-white">
-                                Repository *
-                            </Label>
-                            <Input
-                                id="repo"
-                                placeholder="e.g., react"
-                                value={githubRepo}
-                                onChange={(e) => setGithubRepo(e.target.value)}
-                                className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
-                                disabled={isLoading}
-                            />
-                        </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="githubUrl" className="text-white">
+                            GitHub Repository URL *
+                        </Label>
+                        <Input
+                            id="githubUrl"
+                            placeholder="https://github.com/facebook/react"
+                            value={githubUrl}
+                            onChange={(e) => setGithubUrl(e.target.value)}
+                            className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
+                            disabled={isLoading}
+                        />
                     </div>
 
                     <div className="space-y-2">

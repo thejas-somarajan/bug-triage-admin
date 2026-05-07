@@ -22,21 +22,47 @@ interface TriageDialogProps {
 }
 
 export function TriageDialog({ open, onOpenChange, onSuccess }: TriageDialogProps) {
-    const [owner, setOwner] = useState("")
-    const [repo, setRepo] = useState("")
+    const [githubUrl, setGithubUrl] = useState("")
     const [token, setToken] = useState("")
     const [limit, setLimit] = useState(5)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [results, setResults] = useState<TriageResult[] | null>(null)
 
+    const extractOwnerRepo = (url: string) => {
+        try {
+            const cleanUrl = url.trim().replace(/\/$/, "");
+            const match = cleanUrl.match(/github\.com\/([^/]+)\/([^/]+)/);
+            if (match) {
+                return {
+                    owner: match[1],
+                    repo: match[2].replace(/\.git$/, "")
+                };
+            }
+            // Fallback for owner/repo format
+            const parts = cleanUrl.split("/");
+            if (parts.length === 2 && !cleanUrl.includes("://")) {
+                return { owner: parts[0], repo: parts[1] };
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setError(null)
         setResults(null)
 
-        if (!owner || !repo) {
-            setError("Owner and repository are required")
+        if (!githubUrl) {
+            setError("GitHub URL is required")
+            return
+        }
+
+        const details = extractOwnerRepo(githubUrl);
+        if (!details) {
+            setError("Invalid GitHub URL. Use format: https://github.com/owner/repo")
             return
         }
 
@@ -44,8 +70,8 @@ export function TriageDialog({ open, onOpenChange, onSuccess }: TriageDialogProp
 
         try {
             const response = await issueService.triageIssues({
-                owner,
-                repo,
+                owner: details.owner,
+                repo: details.repo,
                 token: token || undefined,
                 limit,
             })
@@ -67,8 +93,7 @@ export function TriageDialog({ open, onOpenChange, onSuccess }: TriageDialogProp
     }
 
     const handleClose = () => {
-        setOwner("")
-        setRepo("")
+        setGithubUrl("")
         setToken("")
         setLimit(5)
         setError(null)
@@ -112,34 +137,18 @@ export function TriageDialog({ open, onOpenChange, onSuccess }: TriageDialogProp
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="owner" className="text-white">
-                                    Repository Owner *
-                                </Label>
-                                <Input
-                                    id="owner"
-                                    placeholder="e.g., facebook"
-                                    value={owner}
-                                    onChange={(e) => setOwner(e.target.value)}
-                                    className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
-                                    disabled={isLoading}
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="repo" className="text-white">
-                                    Repository Name *
-                                </Label>
-                                <Input
-                                    id="repo"
-                                    placeholder="e.g., react"
-                                    value={repo}
-                                    onChange={(e) => setRepo(e.target.value)}
-                                    className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
-                                    disabled={isLoading}
-                                />
-                            </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="githubUrl" className="text-white">
+                                GitHub Repository URL *
+                            </Label>
+                            <Input
+                                id="githubUrl"
+                                placeholder="https://github.com/facebook/react"
+                                value={githubUrl}
+                                onChange={(e) => setGithubUrl(e.target.value)}
+                                className="bg-[#0f172a] border-[#334155] text-white placeholder:text-[#64748b]"
+                                disabled={isLoading}
+                            />
                         </div>
 
                         <div className="space-y-2">
