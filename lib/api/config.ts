@@ -28,6 +28,7 @@ export const ENDPOINTS = {
 
     // Projects
     PROJECTS: '/projects',
+    PROJECT_BY_ID: (id: number) => `/admin/projects/${id}`,
 
     // Settings
     SETTINGS: '/admin/settings',
